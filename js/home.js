@@ -54,7 +54,6 @@
     const stageEl = tabsEl.querySelector('.stage');
     const nav = [...tabsEl.querySelectorAll('.stage__nav button')];
     const dots = [...tabsEl.querySelectorAll('.stage__dots i')];
-    const name = (i) => tabs[i].childNodes[1].textContent.trim();
     // no celular nada troca sozinho: a pessoa ainda está lendo
     let cur = 0, auto = !reduce && !phone.matches, visible = false, timer = 0;
     const set = (i, focus) => {
@@ -67,7 +66,6 @@
       panels[i].hidden = false; void panels[i].offsetWidth; panels[i].classList.add('is-on');
       bar.scrollTo({ left: tabs[i].offsetLeft - (bar.clientWidth - tabs[i].offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
       dots.forEach((d, k) => d.classList.toggle('is-on', k === i));
-      nav[1].firstElementChild.textContent = name((i + 1) % tabs.length);
       if (focus) tabs[i].focus();
       schedule();
     };
