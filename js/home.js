@@ -86,66 +86,60 @@
     });
   }
 
-  /* ---------- como funciona: a seção fica parada e a lista desliza; o passo do meio acende ---------- */
-  const pin = document.getElementById('how-pin');
-  if (pin) {
-    const track = pin.querySelector('.how__track');
-    const view = pin.querySelector('.how__view');
-    const steps = [...track.querySelectorAll('.how__step')];
-    const bar = track.querySelector('.how__bar');
-    let centers = [], cur = -1;
-    const measure = () => { centers = steps.map((s) => s.offsetTop + s.offsetHeight / 2); };
-    const small = matchMedia("(max-width: 1024px), (hover: none)");
+  /* ---------- como funciona: o texto rola e, no palco ao lado, o mesmo site nasce junto com a rolagem ---------- */
+  const flow = document.getElementById('how-flow');
+  if (flow) {
+    const stage = document.getElementById('how-stage');
+    const steps = [...flow.querySelectorAll('.how__step')];
+    const days = document.getElementById('how-days');
+    let centers = [], gap = 1, cur = 0, now = -1, goal = 0, raf = 0, then = 0, seen = false;
+    const measure = () => {
+      const top = flow.getBoundingClientRect().top + scrollY;
+      centers = steps.map((s) => s.getBoundingClientRect().top + scrollY - top + s.offsetHeight / 2);
+      gap = (centers[5] - centers[0]) / 5;
+    };
+    const seg = (s, a, b) => { const t = clamp((s - a) / (b - a)); return t * t * (3 - 2 * t); };
+    // s vai de 0 a 6: cada passo ocupa uma unidade. A ação de cada cena termina perto de .6 e a troca só começa em .9,
+    // para sobrar umas três roladas com a cena pronta
+    const parts = {
+      d2: (s) => seg(s, .02, .07) - seg(s, .12, .16), c2: (s) => seg(s, .14, .23), c3: (s) => seg(s, .27, .36), d4: (s) => seg(s, .38, .43) - seg(s, .48, .52), c4: (s) => seg(s, .5, .58), o1: (s) => seg(s, .9, 1.2),
+      i2: (s) => seg(s, .9, 1.2), r1: (s) => seg(s, 1.1, 1.2), r2: (s) => seg(s, 1.17, 1.27), r3: (s) => seg(s, 1.24, 1.34), r4: (s) => seg(s, 1.31, 1.41), ok: (s) => seg(s, 1.45, 1.6), o2: (s) => seg(s, 1.9, 2.2),
+      i3: (s) => seg(s, 1.9, 2.2), wd: (s) => seg(s, 2.02, 2.32), wf: (s) => seg(s, 2.16, 2.34), kt: (s) => seg(s, 2.3, 2.42) - seg(s, 2.9, 3), w: (s) => clamp((s - 2.38) / .32), ph: (s) => seg(s, 2.94, 3.14) - seg(s, 3.9, 4.06),
+      sc: (s) => seg(s, 3.18, 3.62) - seg(s, 3.86, 4.08), nt: (s) => seg(s, 4.1, 4.2), dn: (s) => seg(s, 4.3, 4.4), no: (s) => seg(s, 4.88, 4.98), lv: (s) => seg(s, 4.48, 4.6),
+      i6: (s) => seg(s, 4.92, 5.18), dy: (s) => clamp((s - 5.12) / .42), t: (s) => s / 6
+    };
+    const last = {};
+    const draw = (s) => {
+      for (const k in parts) { const v = parts[k](s).toFixed(3); if (v !== last[k]) { last[k] = v; stage.style.setProperty(`--${k}`, v); } }
+      const d = String(Math.round(last.dy * 60)); if (days.textContent !== d) days.textContent = d;
+    };
+    const tick = (t) => {
+      const dt = then ? t - then : 16;
+      raf = 0; then = t;
+      now = now < 0 || reduce || Math.abs(goal - now) < .002 ? goal : now + (goal - now) * (1 - Math.exp(-dt / 95));
+      draw(now);
+      if (now !== goal && seen) raf = requestAnimationFrame(tick); else then = 0;
+    };
     const update = () => {
-      if (small.matches) {
-        let best = 0, dist = Infinity;
-        steps.forEach((s, k) => { const b = s.getBoundingClientRect(); const d = Math.abs(b.top + b.height / 2 - innerHeight / 2); if (d < dist) { dist = d; best = k; } });
-        if (best === cur) return;
-        cur = best;
-        steps.forEach((s, k) => { s.classList.toggle("is-on", k === best); s.classList.toggle("is-done", k < best); });
-        bar.style.setProperty("--p0", `${Math.max(0, centers[best] - bar.offsetTop - 28)}px`);
-        return;
-      }
-      const r = pin.getBoundingClientRect();
-      const p = clamp(-r.top / (r.height - innerHeight));
-      const f = p * (steps.length - 1);
-      const a = Math.floor(f), b = Math.min(steps.length - 1, a + 1);
-      const c = centers[a] + (centers[b] - centers[a]) * (f - a);
-      // o passo atual fica no meio da janela abaixo do título
-      const lo = Math.min(0, view.clientHeight - track.offsetHeight - 48);
-      track.style.transform = `translateY(${Math.max(lo, Math.min(16, view.clientHeight / 2 - c)).toFixed(1)}px)`;
-      const i = Math.round(f);
-      if (i === cur) return;
-      cur = i;
-      steps.forEach((s, k) => { s.classList.toggle('is-on', k === i); s.classList.toggle('is-done', k < i); });
-      bar.style.setProperty('--p0', `${Math.max(0, centers[i] - bar.offsetTop - 28)}px`);
+      if (!seen) return;
+      // no celular o palco fica em cima, então a leitura acontece mais embaixo na tela
+      const y = innerHeight * (compact.matches ? .765 : .52) - flow.getBoundingClientRect().top;
+      goal = clamp((y - centers[0]) / gap + .5, 0, 6);
+      const i = Math.min(5, Math.floor(goal));
+      if (i !== cur) { cur = i; steps.forEach((el, k) => el.classList.toggle('is-on', k === i)); }
+      if (!raf) raf = requestAnimationFrame(tick);
     };
-    // um passo por gesto: enquanto a seção está presa, cada rolada leva ao passo seguinte ou anterior
-    const stepTop = (k) => scrollY + pin.getBoundingClientRect().top + (pin.offsetHeight - innerHeight) * (k / (steps.length - 1));
-    let lockUntil = 0, lockStart = 0;
-    const onWheel = (e) => {
-      if (small.matches || Math.abs(e.deltaY) < 2) return;
-      const r = pin.getBoundingClientRect();
-      if (r.top > 2 || r.bottom < innerHeight - 2) return;
-      const dir = e.deltaY > 0 ? 1 : -1;
-      const now = performance.now();
-      if (now < lockUntil) { e.preventDefault(); if (now - lockStart > 450) lockUntil = now + 180; return; }
-      const at = Math.round(clamp(-r.top / (r.height - innerHeight)) * (steps.length - 1));
-      const next = at + dir;
-      if (next < 0 || next > steps.length - 1) return;
-      e.preventDefault();
-      lockStart = now; lockUntil = now + 650;
-      scrollTo({ top: stepTop(next), behavior: reduce ? "auto" : "smooth" });
-    };
-    // só escuta a roda do mouse com a seção na tela: ligado na página toda, cada rolada esperava o JavaScript
-    new IntersectionObserver(([en]) => {
-      if (en.isIntersecting) pin.addEventListener('wheel', onWheel, { passive: false });
-      else pin.removeEventListener('wheel', onWheel);
-    }).observe(pin);
-    measure(); update();
-    addEventListener("scroll", update, { passive: true });
-    addEventListener('resize', () => { measure(); cur = -1; update(); });
-    addEventListener('load', () => { measure(); cur = -1; update(); });
+    measure();
+    // carrega e decodifica as imagens antes de a seção chegar, para a rolagem não engasgar
+    const ahead = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      ahead.disconnect();
+      stage.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; i.decode().catch(() => {}); });
+    }, { rootMargin: '1800px 0px' });
+    ahead.observe(flow);
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { measure(); update(); } }, { rootMargin: '200px 0px' }).observe(flow);
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', () => { measure(); update(); });
   }
 
   /* ---------- perguntas: uma aberta por vez ---------- */
