@@ -14,7 +14,28 @@
   /* ---------- Shaders do Figma ---------- */
   // no celular o gradiente fica parado (imagem de fallback): o shader em tempo real pesa na rolagem
   const lite = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
-  const shadersReady = window.LownaShaders && !lite ? window.LownaShaders.mountAll() : Promise.resolve([]);
+  // e no computador ele só é preparado depois que a página abriu, para não travar a entrada
+  const afterLoad = new Promise((r) => {
+    const go = () => ('requestIdleCallback' in window ? requestIdleCallback(r, { timeout: 2500 }) : setTimeout(r, 800));
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+  });
+  const shadersReady = window.LownaShaders && !lite ? afterLoad.then(() => window.LownaShaders.mountAll()) : Promise.resolve([]);
+
+  // vídeos: com a página rolando toca um só; quando ela para, voltam todos os que estão na tela.
+  // vários vídeos decodificando durante a rolagem derrubavam a home para 30 quadros por segundo.
+  const wanted = new Set();
+  let rolling = false, rollTimer = 0;
+  const playVideo = (v) => { if (v.paused) v.play().catch(() => {}); };
+  const wantVideo = (v, on) => {
+    if (!on) { wanted.delete(v); v.pause(); return; }
+    wanted.add(v);
+    if (!rolling || ![...wanted].some((o) => o !== v && !o.paused)) playVideo(v);
+  };
+  window.addEventListener('scroll', () => {
+    if (!rolling) { rolling = true; [...wanted].filter((v) => !v.paused).slice(1).forEach((v) => v.pause()); }
+    clearTimeout(rollTimer);
+    rollTimer = setTimeout(() => { rolling = false; wanted.forEach(playVideo); }, 160);
+  }, { passive: true });
   // vídeos com versão menor (data-src-sm) usam ela em telas pequenas
   if (window.matchMedia('(max-width: 860px)').matches) $$('video[data-src-sm]').forEach((v) => { v.src = v.dataset.srcSm; });
 
@@ -117,8 +138,7 @@
   if ('IntersectionObserver' in window) {
     const vio = new IntersectionObserver((entries) => {
       entries.forEach(({ target, isIntersecting }) => {
-        if (isIntersecting && !reduceMotion) target.play().catch(() => {});
-        else target.pause();
+        wantVideo(target, isIntersecting && !reduceMotion);
       });
     }, { threshold: 0.25 });
     videos.forEach((v) => vio.observe(v));
@@ -131,8 +151,7 @@
     let current = 0;
     let visible = false;
     const sync = () => slides.forEach((s, i) => $$('video', s).forEach((v) => {
-      if (i === current && visible && !reduceMotion) v.play().catch(() => {});
-      else v.pause();
+      wantVideo(v, i === current && visible && !reduceMotion);
     }));
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }, { threshold: 0.2 }).observe(root);
@@ -277,7 +296,7 @@
     const [r, g, b] = card.dataset.dots.split(',').map(Number);
     const [fx, fy] = card.dataset.focal.split(',').map(Number);
     const mouse = { x: -9999, y: -9999, k: 0 };
-    let w = 0, h = 0, dpr = 1, visible = false, raf = 0;
+    let w = 0, h = 0, dpr = 1, visible = false, raf = 0, last = 0;
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -315,7 +334,7 @@
     function loop(t) {
       if (!mouse.active) mouse.k += (0 - mouse.k) * 0.08;
       else mouse.k += (1 - mouse.k) * 0.12;
-      draw(t);
+      if (t - last > 30) { last = t; draw(t); }
       raf = visible ? requestAnimationFrame(loop) : 0;
     }
 

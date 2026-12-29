@@ -93,7 +93,7 @@
     const [r, g, b] = card.dataset.dots.split(',').map(Number);
     const [fx, fy] = card.dataset.focal.split(',').map(Number);
     const mouse = { x: -9999, y: -9999, k: 0, active: false };
-    let w = 0, h = 0, dpr = 1, visible = false, raf = 0;
+    let w = 0, h = 0, dpr = 1, visible = false, raf = 0, last = 0;
 
     function draw(t) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -127,7 +127,7 @@
     }
     function loop(t) {
       mouse.k += ((mouse.active ? 1 : 0) - mouse.k) * (mouse.active ? 0.12 : 0.08);
-      draw(t);
+      if (t - last > 30) { last = t; draw(t); }
       raf = visible ? requestAnimationFrame(loop) : 0;
     }
     if (!reduceMotion && 'IntersectionObserver' in window) {

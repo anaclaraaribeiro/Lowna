@@ -49,20 +49,14 @@
     const tabs = [...tabsEl.querySelectorAll('.tabs__tab')];
     const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
     const bar = tabsEl.querySelector('.tabs__bar');
-    const DUR = 5200;
+    const dur = (i) => [10500, 12400, 9400, 10600, 8000, 8000][i]; // site e landing trocam assim que a página chega ao fim
     let cur = 0, auto = !reduce, visible = false, timer = 0;
-    // as páginas de exemplo rolam só até o fim do conteúdo
-    const fitScroll = (panel) => panel.querySelectorAll('.scroll').forEach((s) => {
-      const box = s.parentElement;
-      s.style.setProperty('--sy', `${Math.min(0, box.clientHeight - s.scrollHeight - 12)}px`);
-    });
     const set = (i, focus) => {
       tabs[cur].classList.remove('is-on'); tabs[cur].setAttribute('aria-selected', 'false'); tabs[cur].tabIndex = -1;
       panels[cur].classList.remove('is-on'); panels[cur].hidden = true;
       cur = i;
       tabs[i].classList.add('is-on'); tabs[i].setAttribute('aria-selected', 'true'); tabs[i].tabIndex = 0;
       panels[i].hidden = false; void panels[i].offsetWidth; panels[i].classList.add('is-on');
-      fitScroll(panels[i]);
       bar.scrollTo({ left: tabs[i].offsetLeft - (bar.clientWidth - tabs[i].offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
       if (focus) tabs[i].focus();
       schedule();
@@ -73,8 +67,8 @@
       tabs.forEach((t) => t.classList.remove('is-timing'));
       if (!auto || !visible) return;
       void tabs[cur].offsetWidth;
-      tabs[cur].classList.add('is-timing');
-      timer = setTimeout(() => set((cur + 1) % tabs.length), DUR);
+      tabs[cur].style.setProperty("--dur", `${dur(cur)}ms`); tabs[cur].classList.add('is-timing');
+      timer = setTimeout(() => set((cur + 1) % tabs.length), dur(cur));
     }
     const stop = () => { auto = false; clearTimeout(timer); tabsEl.classList.add('is-manual'); tabs.forEach((t) => t.classList.remove('is-timing')); };
     tabs.forEach((t, k) => {
@@ -85,9 +79,11 @@
       });
     });
     if (!auto) tabsEl.classList.add('is-manual');
-    fitScroll(panels[0]);
-    addEventListener('resize', () => fitScroll(panels[cur]));
-    watch(tabsEl, (on) => { visible = on; schedule(); });
+    watch(tabsEl, (on) => {
+      visible = on; tabsEl.classList.toggle('is-away', !on);
+      if (on) tabsEl.querySelectorAll('img[loading]').forEach((im) => { im.loading = 'eager'; }); // as outras abas já ficam com as fotos prontas
+      schedule();
+    });
   }
 
   /* ---------- como funciona: a seção fica parada e a lista desliza; o passo do meio acende ---------- */
@@ -127,7 +123,7 @@
     // um passo por gesto: enquanto a seção está presa, cada rolada leva ao passo seguinte ou anterior
     const stepTop = (k) => scrollY + pin.getBoundingClientRect().top + (pin.offsetHeight - innerHeight) * (k / (steps.length - 1));
     let lockUntil = 0, lockStart = 0;
-    addEventListener("wheel", (e) => {
+    const onWheel = (e) => {
       if (small.matches || Math.abs(e.deltaY) < 2) return;
       const r = pin.getBoundingClientRect();
       if (r.top > 2 || r.bottom < innerHeight - 2) return;
@@ -140,7 +136,12 @@
       e.preventDefault();
       lockStart = now; lockUntil = now + 650;
       scrollTo({ top: stepTop(next), behavior: reduce ? "auto" : "smooth" });
-    }, { passive: false });
+    };
+    // só escuta a roda do mouse com a seção na tela: ligado na página toda, cada rolada esperava o JavaScript
+    new IntersectionObserver(([en]) => {
+      if (en.isIntersecting) pin.addEventListener('wheel', onWheel, { passive: false });
+      else pin.removeEventListener('wheel', onWheel);
+    }).observe(pin);
     measure(); update();
     addEventListener("scroll", update, { passive: true });
     addEventListener('resize', () => { measure(); cur = -1; update(); });
@@ -159,7 +160,7 @@
 // data-focal="x,y" = de onde os pontos nascem; data-dots-base = intensidade parado (0 = só no hover/ativo).
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const els = [...document.querySelectorAll('[data-dots]')];
+  const els = [...document.querySelectorAll('[data-dots]:not(.ccard)')];
   const live = new Set();
   let raf = 0;
   const items = els.map((el) => {

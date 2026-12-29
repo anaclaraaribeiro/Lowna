@@ -57,8 +57,8 @@
 
     const animated = !!effect.manifest.isAnimated;
     // Parâmetros em pixels (tamanho de ponto, bloco do dither) foram ajustados no Figma em unidades de design,
-    // então os efeitos estáticos rodam na resolução de design. O animado usa a densidade da tela.
-    const scale = animated ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    // então os efeitos estáticos rodam na resolução de design. O animado também: é um degradê borrado, não precisa de mais pontos.
+    const scale = 1;
     // Tamanho declarado no style (vem do Figma), para funcionar mesmo com o elemento oculto no celular.
     const width = Math.max(1, Math.round((parseFloat(el.style.width) || el.offsetWidth) * scale));
     const height = Math.max(1, Math.round((parseFloat(el.style.height) || el.offsetHeight) * scale));
@@ -104,9 +104,11 @@
 
     if (animated && !reduceMotion.matches) {
       let visible = false;
-      let raf = 0;
+      let raf = 0, last = 0;
+      const slide = el.closest('.slide');
       const loop = (now) => {
-        draw(now);
+        // 30 quadros bastam, e só quando o slide dele está aparecendo
+        if (now - last > 30 && (!slide || slide.classList.contains('is-active'))) { last = now; draw(now); }
         raf = visible ? requestAnimationFrame(loop) : 0;
       };
       new IntersectionObserver(([entry]) => {
