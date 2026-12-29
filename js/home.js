@@ -50,14 +50,24 @@
     const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
     const bar = tabsEl.querySelector('.tabs__bar');
     const dur = (i) => [10500, 12400, 9400, 10600, 8000, 8000][i]; // site e landing trocam assim que a página chega ao fim
-    let cur = 0, auto = !reduce, visible = false, timer = 0;
+    const phone = matchMedia('(max-width: 760px)');
+    const stageEl = tabsEl.querySelector('.stage');
+    const nav = [...tabsEl.querySelectorAll('.stage__nav button')];
+    const dots = [...tabsEl.querySelectorAll('.stage__dots i')];
+    const name = (i) => tabs[i].childNodes[1].textContent.trim();
+    // no celular nada troca sozinho: a pessoa ainda está lendo
+    let cur = 0, auto = !reduce && !phone.matches, visible = false, timer = 0;
     const set = (i, focus) => {
+      const last = tabs.length - 1;
+      stageEl.style.setProperty('--dir', (i > cur && !(cur === 0 && i === last)) || (cur === last && i === 0) ? 1 : -1);
       tabs[cur].classList.remove('is-on'); tabs[cur].setAttribute('aria-selected', 'false'); tabs[cur].tabIndex = -1;
       panels[cur].classList.remove('is-on'); panels[cur].hidden = true;
       cur = i;
       tabs[i].classList.add('is-on'); tabs[i].setAttribute('aria-selected', 'true'); tabs[i].tabIndex = 0;
       panels[i].hidden = false; void panels[i].offsetWidth; panels[i].classList.add('is-on');
       bar.scrollTo({ left: tabs[i].offsetLeft - (bar.clientWidth - tabs[i].offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+      dots.forEach((d, k) => d.classList.toggle('is-on', k === i));
+      nav[1].firstElementChild.textContent = name((i + 1) % tabs.length);
       if (focus) tabs[i].focus();
       schedule();
     };
@@ -78,6 +88,20 @@
         if (d) { e.preventDefault(); stop(); set((cur + d + tabs.length) % tabs.length, true); }
       });
     });
+    const go = (d) => { stop(); set((cur + d + tabs.length) % tabs.length); };
+    nav.forEach((b) => b.addEventListener('click', () => {
+      go(+b.dataset.go);
+      // em telas baixas a aba nova começa acima: volta para o começo dela
+      const top = bar.getBoundingClientRect().top;
+      if (top < 60) scrollTo({ top: scrollY + top - 88, behavior: reduce ? 'auto' : 'smooth' });
+    }));
+    let tx = 0, ty = 0;
+    stageEl.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    stageEl.addEventListener('touchend', (e) => {
+      if (!phone.matches) return;
+      const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+    }, { passive: true });
     if (!auto) tabsEl.classList.add('is-manual');
     watch(tabsEl, (on) => {
       visible = on; tabsEl.classList.toggle('is-away', !on);
