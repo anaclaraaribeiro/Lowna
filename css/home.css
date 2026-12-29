@@ -181,9 +181,9 @@ canvas.dots { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 
 @keyframes shDot { 50% { transform: scale(.55); } } @keyframes shTurn { 0%, 20% { transform: none; } 50%, 70% { transform: rotate(90deg); } 100% { transform: rotate(180deg); } } @keyframes shBar { 0%, 20% { transform: none; } 50%, 70% { transform: rotate(90deg); } 100% { transform: rotate(180deg); } }
 
 /* instagram: feed, reels e carrossel vendendo as peças */
-.bento--insta { grid-template: 1.7fr 1fr / 1.2fr 1fr; }
-.bento--insta .bx--a { grid-area: 1 / 1; } .bento--insta .bx--c { grid-area: 2 / 1; } .bento--insta .bx--b { grid-area: 1 / 2 / span 2; }
-.bento--insta .bx--a > .art { font-size: min(100cqw / 33, 100cqh / 26); }
+.bento--insta { grid-template: 1.2fr 1fr / 1.37fr 1fr; }
+.bento--insta .bx--a { grid-area: 1 / 1 / span 2; }
+.bento--insta .bx--a > .art { font-size: min(100cqw / 34, 12px); }
 .bento--insta .bx--b > .art { font-size: min(100cqw / 26, 100cqh / 44); }
 .feed { position: absolute; inset: 3.6em 0 0; display: flex; flex-direction: column; }
 .feed__head { display: flex; align-items: center; gap: 1em; padding: 0 1.4em 1em; }
@@ -194,6 +194,7 @@ canvas.dots { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 
 .feed__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; animation: insPage 10.6s cubic-bezier(.6, 0, .2, 1) infinite; }
 .feed__grid i { aspect-ratio: 4 / 5; overflow: hidden; } .feed__grid img { width: 100%; height: 100%; }
 @keyframes insPage { 0%, 26% { transform: none; } 36%, 60% { transform: translateY(-25%); } 70%, 100% { transform: translateY(-50%); } }
+@keyframes insPageB { 0%, 42% { transform: none; } 56%, 100% { transform: translateY(-25%); } }
 /* reels: a mesa se monta em stop motion, com uma frase por passo */
 .bx--reel { background: var(--peach); color: #fff; } .bx--reel .bx__tag { color: var(--plum); }
 .rl__wall, .rl__table { position: absolute; left: 0; right: 0; } .rl__wall { top: 0; bottom: 0; background: var(--sky); opacity: 0; animation: rlWall 10.6s steps(1) infinite; }
@@ -219,14 +220,17 @@ canvas.dots { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 
 .rl__bar { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .35); }
 .rl__bar::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: reelP 10.6s linear infinite; }
 @keyframes reelP { from { transform: scaleX(0); } }
-/* carrossel: uma mesa só atravessa os cinco cartões */
-.bx--caro { background: var(--sky); } .bx--caro .bx__tag { color: var(--blue); }
-.cz__win { position: absolute; inset: 0; overflow: hidden; } .cz__box { position: absolute; inset: 0; animation: czBox 10.6s cubic-bezier(.65, 0, .2, 1) infinite; }
+/* carrossel: cinco cartões 4:5, um gancho, três dicas e o convite para salvar */
+.bx--caro { background: #fff; color: var(--tinta); }
+.cz__dots { position: absolute; right: 14px; top: 14px; display: flex; gap: 5px; } .cz__dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); opacity: .2; animation: 10.6s steps(1) infinite both; }
+.cz__dots i:nth-child(1) { animation-name: czd1; } .cz__dots i:nth-child(2) { animation-name: czd2; } .cz__dots i:nth-child(3) { animation-name: czd3; } .cz__dots i:nth-child(4) { animation-name: czd4; } .cz__dots i:nth-child(5) { animation-name: czd5; }
+@keyframes czd1 { 0% { opacity: 1; } 19%, 100% { opacity: .2; } } @keyframes czd2 { 0% { opacity: .2; } 19% { opacity: 1; } 38%, 100% { opacity: .2; } } @keyframes czd3 { 0% { opacity: .2; } 38% { opacity: 1; } 57%, 100% { opacity: .2; } } @keyframes czd4 { 0% { opacity: .2; } 57% { opacity: 1; } 76%, 100% { opacity: .2; } } @keyframes czd5 { 0% { opacity: .2; } 76%, 100% { opacity: 1; } }
+.cz__win { position: absolute; inset: 36px 0 0; overflow: hidden; } .cz__box { position: absolute; inset: 0; animation: czBox 10.6s cubic-bezier(.65, 0, .2, 1) infinite; }
 .bento .cz { width: auto; height: 100%; max-width: none; aspect-ratio: 4; animation: czStrip 10.6s cubic-bezier(.65, 0, .2, 1) infinite; }
 /* para no começo de cada cartão; no fim a caixa anda a largura dela e a faixa a dela, então nada sobra */
-@keyframes czBox { 0%, 72% { transform: none; } 80%, 100% { transform: translateX(100%); } }
-@keyframes czStrip { 0%, 20% { transform: none; } 28%, 46% { transform: translateX(-20%); } 54%, 72% { transform: translateX(-40%); } 80%, 100% { transform: translateX(-100%); } }
-@keyframes czOne { 0%, 16% { transform: none; } 23%, 35% { transform: translateX(-20%); } 42%, 54% { transform: translateX(-40%); } 61%, 73% { transform: translateX(-60%); } 80%, 100% { transform: translateX(-80%); } }
+@keyframes czBox { 0%, 73% { transform: none; } 79%, 100% { transform: translateX(100%); } }
+@keyframes czStrip { 0%, 16% { transform: none; } 22%, 35% { transform: translateX(-20%); } 41%, 54% { transform: translateX(-40%); } 60%, 73% { transform: translateX(-60%); } 79%, 100% { transform: translateX(-100%); } }
+@keyframes czOne { 0%, 16% { transform: none; } 22%, 35% { transform: translateX(-20%); } 41%, 54% { transform: translateX(-40%); } 60%, 73% { transform: translateX(-60%); } 79%, 100% { transform: translateX(-80%); } }
 .cz__foot { display: none; }
 
 /* google meu negócio */
@@ -461,4 +465,11 @@ canvas.dots { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 
   .sws i::after { width: 15px; height: 15px; right: 9px; top: 9px; }
   .sws .bar::after { background-size: 100% 4px; } .sws .plus::after { background-size: 100% 3px, 3px 100%; }
 }
-@media (min-width: 761px) and (max-width: 1080px) { .bento--insta { height: 580px; max-height: none; } }
+/* no computador o reels é um quadro baixo: a cena sobe e a legenda sai */
+@media (min-width: 761px) {
+  .feed__grid { animation-name: insPageB; } .bento--insta .bx--a .bx__tag { display: none; } .feed { top: 1.3em; }
+  .bento--insta .bx--b > .art { font-size: min(100cqw / 26, 100cqh / 27); }
+  .rl__cap { display: none; } .rl__table { top: 78%; } .rl__t { top: 3.4em; } .rl__t b { font-size: 3em; }
+  .rl__p--1 { left: 5.5em; bottom: 9%; width: 13em; height: 13em; } .rl__p--2 { left: 1.6em; bottom: 6%; width: 9.6em; height: 9.6em; } .rl__p--3 { right: 4.6em; bottom: 6%; width: 7em; height: 12em; }
+}
+@media (min-width: 761px) and (max-width: 1080px) { .bento--insta { height: 610px; max-height: none; } }
